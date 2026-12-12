@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live — Слайдер тем (100 тем)</title>
+  <style>
+    :root {
+      --tt-cyan: #25F4EE;
+      --tt-pink: #FE2C55;
+      --bg-panel: rgba(14, 14, 18, 0.88);
+      --bg-card: rgba(26, 26, 33, 0.94);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --text-main: #FFFFFF;
+      --text-muted: rgba(255, 255, 255, 0.52);
+      --card-w: 244px;
+      --card-h: 132px;
+      --card-gap: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Основной контейнер виджета */
+    .widget-wrap {
+      width: min(940px, 94vw);
+      opacity: 0;
+      transform: translate3d(0, 18px, 0) scale(0.965);
+      transition:
+        opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, transform;
+      pointer-events: none;
+    }
+
+    .widget-wrap.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    .widget-wrap.is-hiding {
+      opacity: 0;
+      transform: translate3d(0, -12px, 0) scale(0.97);
+      transition:
+        opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+        transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Верхняя минималистичная плашка */
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(14, 14, 18, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--tt-cyan), var(--tt-pink));
+      box-shadow: 0 0 10px rgba(254, 44, 85, 0.65);
+      animation: pulseDot 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+
+    .badge-text {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-main);
+    }
+
+    /* Корпус слайдера */
+    .slider-shell {
+      position: relative;
+      border-radius: 22px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      padding: 22px 0 24px;
+      overflow: hidden;
+    }
+
+    /* Тонкая верхняя акцентная линия TikTok */
+    .slider-shell::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 42%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--tt-cyan), var(--tt-pink), transparent);
+      opacity: 0.85;
+    }
+
+    /* Маска плавного затухания по краям */
+    .viewport {
+      position: relative;
+      width: 100%;
+      height: calc(var(--card-h) + 24px);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        rgba(0, 0, 0, 1) 13%,
+        rgba(0, 0, 0, 1) 87%,
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        rgba(0, 0, 0, 1) 13%,
+        rgba(0, 0, 0, 1) 87%,
+        transparent 100%
+      );
+    }
+
+    /* Центральный указатель (стрелка) */
+    .pointer-line {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 50%;
+      width: 2px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, var(--tt-cyan) 0%, rgba(255, 255, 255, 0.85) 50%, var(--tt-pink) 100%);
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0.92;
+      transition: opacity 0.45s ease;
+    }
+
+    .pointer-top,
+    .pointer-bottom {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      z-index: 11;
+      pointer-events: none;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .pointer-top {
+      top: 6px;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 9px solid var(--tt-cyan);
+      filter: drop-shadow(0 0 6px rgba(37, 244, 238, 0.7));
+    }
+
+    .pointer-bottom {
+      bottom: 6px;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-bottom: 9px solid var(--tt-pink);
+      filter: drop-shadow(0 0 6px rgba(254, 44, 85, 0.7));
+    }
+
+    .slider-shell.is-locked .pointer-line {
+      opacity: 0.45;
+    }
+
+    .slider-shell.is-locked .pointer-top {
+      transform: translateX(-50%) translateY(2px) scale(1.15);
+    }
+
+    .slider-shell.is-locked .pointer-bottom {
+      transform: translateX(-50%) translateY(-2px) scale(1.15);
+    }
+
+    /* Лента карточек */
+    .track {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: var(--card-gap);
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    /* Карточка темы */
+    .card {
+      position: relative;
+      flex: 0 0 var(--card-w);
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      transition:
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.45s ease,
+        box-shadow 0.55s ease,
+        background 0.45s ease;
+      will-change: transform, opacity;
+    }
+
+    .card-num {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2px 7px;
+      border-radius: 6px;
+      transition: color 0.4s ease, background 0.4s ease;
+    }
+
+    .card-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      line-height: 1.32;
+      color: rgba(255, 255, 255, 0.92);
+      margin-top: 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Состояние после остановки */
+    .slider-shell.is-locked .card {
+      opacity: 0.28;
+      transform: scale(0.94);
+    }
+
+    .slider-shell.is-locked .card.is-winner {
+      opacity: 1;
+      transform: scale(1.06);
+      background: rgba(24, 24, 32, 0.98);
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow:
+        -6px 0 24px rgba(37, 244, 238, 0.28),
+        6px 0 24px rgba(254, 44, 85, 0.28),
+        0 10px 30px rgba(0, 0, 0, 0.55);
+      z-index: 5;
+    }
+
+    .slider-shell.is-locked .card.is-winner .card-num {
+      color: #0D0D10;
+      background: linear-gradient(135deg, var(--tt-cyan), #FFFFFF);
+    }
+
+    .slider-shell.is-locked .card.is-winner .card-title {
+      color: #FFFFFF;
+      font-weight: 700;
+    }
+
+    /* Полоса таймера (7-10 секунд удержания на экране) */
+    .timer-bar-bg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .timer-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--tt-cyan), var(--tt-pink));
+      transform-origin: left center;
+      transform: scaleX(0);
+      opacity: 0;
+    }
+
+    .timer-bar-fill.is-counting {
+      opacity: 1;
+      transform: scaleX(0);
+    }
+
+    /* Адаптация под узкий вертикальный экран TikTok (9:16) */
+    @media (max-width: 600px) {
+      :root {
+        --card-w: 210px;
+        --card-h: 122px;
+        --card-gap: 12px;
+      }
+      .card-title {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="widget-wrap" id="widgetWrap">
+    <div class="header-row">
+      <div class="badge-pill">
+        <span class="badge-dot"></span>
+        <span class="badge-text" id="badgeText">ВЫБИРАЕМ ТЕМУ ЭФИРА</span>
+      </div>
+    </div>
+
+    <div class="slider-shell" id="sliderShell">
+      <div class="pointer-top"></div>
+      <div class="pointer-line"></div>
+      <div class="pointer-bottom"></div>
+
+      <div class="viewport" id="viewport">
+        <div class="track" id="track"></div>
+      </div>
+
+      <div class="timer-bar-bg">
+        <div class="timer-bar-fill" id="timerBar"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       НАСТРОЙКИ ВИДЖЕТА (можно легко менять под себя)
+       ============================================================ */
+    const CONFIG = {
+      AUTO_START: true,          // Автозапуск сразу при появлении виджета (для StreamForge)
+      SPIN_DURATION_MS: 6200,    // Длительность плавной прокрутки (6.2 сек)
+      HOLD_DURATION_MS: 8500,    // Сколько секунд тема остаётся на экране (8.5 сек, в диапазоне 7–10 сек)
+      AVOID_REPEATS: true,       // Не повторять уже выпавшие темы, пока не пройдут все 100
+      SOUND_ENABLED: true,       // Звук прокрутки + аккуратный звук выбора
+      SOUND_VOLUME: 0.42         // Громкость (от 0.0 до 1.0)
+    };
+
+    /* ============================================================
+       100 ТЕМ ИЗ ФАЙЛА «Темы_для_эфира_TikTok_100.txt»
+       ============================================================ */
+    const TOPICS = [
+      { id: 1, title: "Усталость от идеального интернета" },
+      { id: 2, title: "Дейтинг ушёл в офлайн" },
+      { id: 3, title: "Новые «поколенческие» тренды и мемы" },
+      { id: 4, title: "ИИ-певица в чартах: норм или кринж?" },
+      { id: 5, title: "Скандал с ИИ в играх и Fortnite" },
+      { id: 6, title: "Замкнутый круг: ИИ проверяет ИИ" },
+      { id: 7, title: "Наушники, которые записывают всё вокруг" },
+      { id: 8, title: "Соцсети сами угадывают ваш возраст" },
+      { id: 9, title: "Кто читает ваши переписки с ИИ-ботами?" },
+      { id: 10, title: "Рассрочка на смартфон с блокировкой приложений" },
+      { id: 11, title: "Как сленг и мемы обходят запреты" },
+      { id: 12, title: "Конец эпохи Vevo и старого YouTube" },
+      { id: 13, title: "Читалки победили смартфоны?" },
+      { id: 14, title: "Криповые мемы и интернет-легенды" },
+      { id: 15, title: "Откуда берутся бессмысленные мемы?" },
+      { id: 16, title: "ИИ превращает профессии в подработку" },
+      { id: 17, title: "Бизнес-искусство: ИИ-библии на студиях" },
+      { id: 18, title: "Раздражение от навязанного ИИ" },
+      { id: 19, title: "Бренды и странные правила для покупателей" },
+      { id: 20, title: "Настольные игры и живые тусовки вместо сети" },
+      { id: 21, title: "Кому важнее отношения: парням или девушкам?" },
+      { id: 22, title: "Чужой на родине после переезда" },
+      { id: 23, title: "Правило «без подарков» среди друзей" },
+      { id: 24, title: "Как работает газлайтинг в жизни" },
+      { id: 25, title: "Почему мозг — это не компьютер" },
+      { id: 26, title: "Как перестать зацикливаться на плохом" },
+      { id: 27, title: "Почему о чём-то мы мечтаем так странно" },
+      { id: 28, title: "Эмпатия на максимум: где граница?" },
+      { id: 29, title: "Как отпустить старое сожаление" },
+      { id: 30, title: "Кто чаще нарушает мелкие правила?" },
+      { id: 31, title: "Счастье: фокус на себе или на других?" },
+      { id: 32, title: "Зачем человеку чувство благоговения" },
+      { id: 33, title: "Кошатники и наука: в чём плюсы?" },
+      { id: 34, title: "Умение спокойно сказать «я не прав»" },
+      { id: 35, title: "Семейные правила во взрослой жизни" },
+      { id: 36, title: "Как стать хранителем историй своей семьи" },
+      { id: 37, title: "Дорогие подарки детям и вишлисты" },
+      { id: 38, title: "«Пациенты-инфлюенсеры» в TikTok и Reels" },
+      { id: 39, title: "Устойчивость — это не просто «терпеть»" },
+      { id: 40, title: "Счастливые воспоминания и «глупые споры»" },
+      { id: 41, title: "Куда пропали большие звёзды хип-хопа?" },
+      { id: 42, title: "Концерты прямо внутри Fortnite" },
+      { id: 43, title: "Концертный мерч вместо люксовых брендов" },
+      { id: 44, title: "Старожилы против молодых на «Грэмми»" },
+      { id: 45, title: "Ностальгия по старым поп-иконам и архивам" },
+      { id: 46, title: "Аналоговая музыка против ноутбука" },
+      { id: 47, title: "Как локальные жанры становятся мировыми хитами" },
+      { id: 48, title: "Фестивали и возвращение андеграунд-радио" },
+      { id: 49, title: "Итоговые плейлисты года от звёзд" },
+      { id: 50, title: "Поп-песни про других звёзд" },
+      { id: 51, title: "Альбомы, которые не попали в топы" },
+      { id: 52, title: "Праздничные треки от инди-рокеров" },
+      { id: 53, title: "Возвращение культовых артистов после паузы" },
+      { id: 54, title: "Аукционы личных вещей рэперов и артистов" },
+      { id: 55, title: "Неожиданные дуэты в разных мирах" },
+      { id: 56, title: "Усталость от одинаковых поп-припевов" },
+      { id: 57, title: "Стримеры становятся новыми медиамагнатами" },
+      { id: 58, title: "Рок-группы и скейт-бренды" },
+      { id: 59, title: "Почему мы любим K-pop и его перфекционизм" },
+      { id: 60, title: "Зачем актёры уходят в музыку и наоборот" },
+      { id: 61, title: "Видеоигры отбирают аудиторию у кино" },
+      { id: 62, title: "«GTA VI хороша. Но хороша ли она для нас?»" },
+      { id: 63, title: "Звёзды кино и музыки идут в видеоигры" },
+      { id: 64, title: "Красивый фильм, но слабый сюжет" },
+      { id: 65, title: "Усталость от мультивселенных Marvel" },
+      { id: 66, title: "Необычные хорроры вместо дешёвых скримеров" },
+      { id: 67, title: "Реалити-шоу ломают четвёртую стену" },
+      { id: 68, title: "Шоу на выживание масштаба Колизея" },
+      { id: 69, title: "Документалки и сериалы как статья Википедии" },
+      { id: 70, title: "Возвращение любимых героев в финалах" },
+      { id: 71, title: "Старые игры возвращаются спустя 13 лет" },
+      { id: 72, title: "Новые звёзды вместо надоевших лиц" },
+      { id: 73, title: "Почему рождественские фильмы стали абсурдными" },
+      { id: 74, title: "Актёры, которые не смотрят свои фильмы" },
+      { id: 75, title: "Главные телехиты теперь не на Netflix?" },
+      { id: 76, title: "Зачем делают гигантские LEGO для взрослых" },
+      { id: 77, title: "Ностальгия по эпохе 4K-дисков и коробочек" },
+      { id: 78, title: "Кино «не для всех» и артхаус" },
+      { id: 79, title: "Звезда 12 лет как главный инфлюенсер" },
+      { id: 80, title: "Итоговые рейтинги: кто решает, что лучшее?" },
+      { id: 81, title: "Конец эпохи лимитированных дропов" },
+      { id: 82, title: "Коллаборации люкса и рабочих брендов" },
+      { id: 83, title: "Одинаковые наряды для вас и собаки" },
+      { id: 84, title: "Ретрит долголетия за миллионы" },
+      { id: 85, title: "Почему девушки массово пьют креатин" },
+      { id: 86, title: "Калькуляторные часы из 1984 снова в моде" },
+      { id: 87, title: "Погружение вместо обычного ресторана" },
+      { id: 88, title: "Возвращение привычки писать от руки" },
+      { id: 89, title: "Показ мод в родном городе: возвращение к корням" },
+      { id: 90, title: "Эксцентричная и «странная» мода на подиумах" },
+      { id: 91, title: "Возвращение архивных платьев на дорожки" },
+      { id: 92, title: "Коллаборации автобрендов и уличной одежды" },
+      { id: 93, title: "Бренды переименовываются ради возраста" },
+      { id: 94, title: "Тёмная сторона ностальгии по 2000-м" },
+      { id: 95, title: "Знаменитости в рекламе всего подряд" },
+      { id: 96, title: "«Салат за 20 долларов» и бытовой снобизм" },
+      { id: 97, title: "Подарки: вишлисты журналов против реальности" },
+      { id: 98, title: "Уличное искусство меняет районы города" },
+      { id: 99, title: "Гороскопы, знаки и вера в «манифестации»" },
+      { id: 100, title: "Здоровое любопытство как главный навык" }
+    ];
+
+    /* ============================================================
+       ЗВУКОВОЙ ДВИЖОК (Web Audio API — без внешних файлов)
+       ============================================================ */
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!CONFIG.SOUND_ENABLED) return null;
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    // Мягкий тактильный щелчок при пролёте каждой карточки
+    function playTickSound(progress) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+
+      // Лёгкое понижение тона по мере замедления — звучит очень органично
+      const baseFreq = 920 - progress * 240;
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 0.022);
+
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(1400, now);
+      filter.Q.setValueAtTime(1.2, now);
+
+      const vol = CONFIG.SOUND_VOLUME * (0.28 + 0.14 * progress);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.026);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.03);
+    }
+
+    // Чистый минималистичный «звук выбора» (НЕ победная фанфара)
+    function playSelectSound() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const vol = CONFIG.SOUND_VOLUME * 0.55;
+
+      // Первый мягкий тон (фиксация)
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(523.25, now); // C5
+      gain1.gain.setValueAtTime(0.0001, now);
+      gain1.gain.linearRampToValueAtTime(vol, now + 0.008);
+      gain1.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.18);
+
+      // Второй чистый тон (подтверждение выбора)
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = "sine";
+      osc2.frequency.setValueAtTime(783.99, now + 0.065); // G5
+      gain2.gain.setValueAtTime(0.0001, now + 0.065);
+      gain2.gain.linearRampToValueAtTime(vol * 0.9, now + 0.075);
+      gain2.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(now + 0.065);
+      osc2.stop(now + 0.36);
+    }
+
+    /* ============================================================
+       ЛОГИКА ВЫБОРА ТЕМЫ БЕЗ ПОВТОРОВ
+       ============================================================ */
+    const STORAGE_KEY = "tiktok_live_used_topics_v1";
+
+    function pickRandomTopic() {
+      let usedIds = [];
+      if (CONFIG.AVOID_REPEATS) {
+        try {
+          usedIds = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        } catch (e) {
+          usedIds = [];
+        }
+      }
+
+      let pool = TOPICS.filter(t => !usedIds.includes(t.id));
+      if (pool.length === 0) {
+        usedIds = [];
+        pool = [...TOPICS];
+      }
+
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+      if (CONFIG.AVOID_REPEATS) {
+        usedIds.push(chosen.id);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(usedIds));
+        } catch (e) {}
+      }
+
+      return chosen;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /* ============================================================
+       ОСНОВНОЙ ДВИЖОК ПЛАВНОГО СЛАЙДЕРА (requestAnimationFrame)
+       ============================================================ */
+    const widgetWrap = document.getElementById("widgetWrap");
+    const sliderShell = document.getElementById("sliderShell");
+    const viewport = document.getElementById("viewport");
+    const track = document.getElementById("track");
+    const badgeText = document.getElementById("badgeText");
+    const timerBar = document.getElementById("timerBar");
+
+    let animFrameId = null;
+    let holdTimeoutId = null;
+    let isSpinning = false;
+
+    function getDomMetrics(winnerIndex) {
+      const cards = track.children;
+      const firstCard = cards[0];
+      const secondCard = cards[1];
+      const winnerCard = cards[winnerIndex];
+
+      const cardW = firstCard ? firstCard.offsetWidth : 244;
+      const step = (firstCard && secondCard)
+        ? (secondCard.offsetLeft - firstCard.offsetLeft)
+        : (cardW + 14);
+      const viewportW = viewport.offsetWidth;
+      const winnerCenter = winnerCard
+        ? (winnerCard.offsetLeft + winnerCard.offsetWidth / 2)
+        : (winnerIndex * step + cardW / 2);
+
+      return { cardW, step, viewportW, winnerCenter };
+    }
+
+    function buildReel(winnerTopic) {
+      // Собираем ленту из 64 случайных карточек, где выигрышная точно на индексе 52
+      const TOTAL_CARDS = 64;
+      const WINNER_INDEX = 52;
+
+      const others = shuffleArray(TOPICS.filter(t => t.id !== winnerTopic.id));
+      const reelTopics = [];
+
+      for (let i = 0; i < TOTAL_CARDS; i++) {
+        if (i === WINNER_INDEX) {
+          reelTopics.push(winnerTopic);
+        } else {
+          reelTopics.push(others[i % others.length]);
+        }
+      }
+
+      track.innerHTML = "";
+      const fragment = document.createDocumentFragment();
+
+      reelTopics.forEach((topic, idx) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.dataset.index = idx;
+        card.innerHTML = `
+          <span class="card-num">#${topic.id}</span>
+          <div class="card-title">${topic.title}</div>
+        `;
+        fragment.appendChild(card);
+      });
+
+      track.appendChild(fragment);
+      return WINNER_INDEX;
+    }
+
+    // Ультра-плавная кривая замедления (easeOutQuintic + мягкий хвост)
+    function easeOutSmooth(t) {
+      return 1 - Math.pow(1 - t, 4.5);
+    }
+
+    function startRoulette() {
+      if (isSpinning) return;
+      isSpinning = true;
+
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      if (holdTimeoutId) clearTimeout(holdTimeoutId);
+
+      // Сброс состояний
+      sliderShell.classList.remove("is-locked");
+      widgetWrap.classList.remove("is-hiding");
+      badgeText.textContent = "ВЫБИРАЕМ ТЕМУ ЭФИРА";
+      timerBar.style.transition = "none";
+      timerBar.style.transform = "scaleX(1)";
+      timerBar.style.opacity = "0";
+
+      const winnerTopic = pickRandomTopic();
+      const winnerIndex = buildReel(winnerTopic);
+
+      // Считываем точные реальные координаты карточек из DOM (без погрешностей масштабирования)
+      const { cardW, step, viewportW, winnerCenter } = getDomMetrics(winnerIndex);
+
+      // Стартовая позиция
+      const startX = -(step * 2);
+
+      // Идеальный центр выигрышной карточки ровно под центральной палочкой
+      const exactCenterX = -(winnerCenter - viewportW / 2);
+
+      // Лёгкий живой офсет строго ВНУТРИ выигрышной карточки (макс ±28% ширины, никогда не между окнами)
+      const maxOffset = cardW * 0.28;
+      const randomJitter = (Math.random() - 0.5) * 2 * maxOffset;
+      const landingX = exactCenterX + randomJitter;
+
+      track.style.transition = "none";
+      track.style.transform = `translate3d(${startX}px, 0, 0)`;
+
+      // Плавное появление виджета
+      requestAnimationFrame(() => {
+        widgetWrap.classList.add("is-visible");
+      });
+
+      let startTime = null;
+      let lastTickIndex = -1;
+
+      function animate(timestamp) {
+        if (!startTime) startTime = timestamp;
+        const elapsed = timestamp - startTime;
+        const rawProgress = Math.min(elapsed / CONFIG.SPIN_DURATION_MS, 1);
+        const eased = easeOutSmooth(rawProgress);
+
+        const currentX = startX + (landingX - startX) * eased;
+        track.style.transform = `translate3d(${currentX}px, 0, 0)`;
+
+        // Вычисляем, какая карточка сейчас под центральной стрелкой — для точного щелчка
+        const centerCoord = -currentX + viewportW / 2;
+        const currentCardIndex = Math.floor(centerCoord / step);
+
+        if (currentCardIndex !== lastTickIndex && rawProgress < 0.992) {
+          lastTickIndex = currentCardIndex;
+          playTickSound(rawProgress);
+        }
+
+        if (rawProgress < 1) {
+          animFrameId = requestAnimationFrame(animate);
+        } else {
+          // Плавно доводим выбранную карточку точно в центр под палочку выбора
+          track.style.transition = "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)";
+          track.style.transform = `translate3d(${exactCenterX}px, 0, 0)`;
+
+          setTimeout(() => {
+            track.style.transition = "";
+          }, 580);
+
+          onWinnerSelected(winnerIndex, winnerTopic);
+        }
+      }
+
+      // Небольшая пауза (260ms), чтобы виджет успел плавно появиться до старта ленты
+      setTimeout(() => {
+        animFrameId = requestAnimationFrame(animate);
+      }, 260);
+    }
+
+    function onWinnerSelected(winnerIndex, winnerTopic) {
+      playSelectSound();
+
+      const cards = track.querySelectorAll(".card");
+      if (cards[winnerIndex]) {
+        cards[winnerIndex].classList.add("is-winner");
+      }
+
+      sliderShell.classList.add("is-locked");
+      badgeText.textContent = `ТЕМА #${winnerTopic.id}`;
+
+      // Запускаем тонкую полосу обратного отсчёта на 8.5 секунд
+      timerBar.style.opacity = "1";
+      timerBar.style.transform = "scaleX(1)";
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          timerBar.style.transition = `transform ${CONFIG.HOLD_DURATION_MS}ms linear`;
+          timerBar.style.transform = "scaleX(0)";
+        });
+      });
+
+      // Через 8.5 секунд плавно скрываем виджет
+      holdTimeoutId = setTimeout(() => {
+        widgetWrap.classList.remove("is-visible");
+        widgetWrap.classList.add("is-hiding");
+        isSpinning = false;
+      }, CONFIG.HOLD_DURATION_MS);
+    }
+
+    // Публичный метод (если захочешь дёргать извне через JS или postMessage)
+    window.startRoulette = startRoulette;
+
+    window.addEventListener("message", (event) => {
+      if (event.data === "spin" || event.data === "start" || event.data?.action === "spin") {
+        startRoulette();
+      }
+    });
+
+    // Для удобного локального теста в браузере: Пробел или клик запускают заново
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "Enter") {
+        e.preventDefault();
+        startRoulette();
+      }
+    });
+
+    // Если StreamForge скрывает/показывает источник без перезагрузки
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && CONFIG.AUTO_START && !isSpinning) {
+        startRoulette();
+      }
+    });
+
+    // Автозапуск при открытии виджета
+    window.addEventListener("DOMContentLoaded", () => {
+      if (CONFIG.AUTO_START) {
+        startRoulette();
+      }
+    });
+  </script>
+</body>
+</html>
