@@ -367,7 +367,7 @@
        НАСТРОЙКИ ВИДЖЕТА (можно легко менять под себя)
        ============================================================ */
     const CONFIG = {
-      AUTO_START: true,          // Автозапуск сразу при появлении виджета (для StreamForge)
+      AUTO_START: false,          // Автозапуск сразу при появлении виджета (для StreamForge)
       SPIN_DURATION_MS: 6200,    // Длительность плавной прокрутки (6.2 сек)
       HOLD_DURATION_MS: 8500,    // Сколько секунд тема остаётся на экране (8.5 сек, в диапазоне 7–10 сек)
       AVOID_REPEATS: true,       // Не повторять уже выпавшие темы, пока не пройдут все 100
@@ -822,5 +822,37 @@
       }
     });
   </script>
+<script>
+  const LIKES_TARGET = 2500;
+  let likeCounter = 0;
+
+  function connectTikFinity() {
+    const ws = new WebSocket("ws://localhost:21213/");
+
+    ws.onopen = () => {
+      console.log("Подключено к TikFinity!");
+    };
+
+    ws.onmessage = (event) => {
+      const msg = JSON.parse(event.data);
+
+      if (msg.event === "like") {
+        const addedLikes = Number(msg.data?.likeCount || 0);
+        likeCounter += addedLikes;
+
+        if (likeCounter >= LIKES_TARGET) {
+          likeCounter -= LIKES_TARGET;
+          startRoulette(); // <-- Например: spin();
+        }
+      }
+    };
+
+    ws.onclose = () => {
+      setTimeout(connectTikFinity, 3000);
+    };
+  }
+
+  connectTikFinity();
+</script>
 </body>
 </html>
